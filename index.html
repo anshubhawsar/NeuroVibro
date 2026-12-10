@@ -55,6 +55,10 @@
         </select>
       </label>
       <label class="control-field">
+        <span>CSV sample rate (Hz)</span>
+        <input id="csv-sample-rate" type="number" min="10" max="5000" step="10" value="120">
+      </label>
+      <label class="control-field">
         <span>Operating speed</span>
         <input id="rpm-input" type="number" min="300" max="3600" step="50" value="1470">
       </label>
@@ -76,14 +80,20 @@
       </label>
       <div class="control-actions">
         <button id="start-button" class="button button-primary" type="button">Connect sensor</button>
-        <label class="button button-secondary upload-button" for="csv-input">Replay CSV</label>
-        <input id="csv-input" type="file" accept=".csv,text/csv" hidden>
+        <div class="csv-control">
+          <div class="csv-control-buttons">
+            <label class="button button-secondary upload-button" for="csv-input">Replay CSV</label>
+            <a class="button button-quiet" href="./demo-vibration.csv" download>Download demo CSV</a>
+          </div>
+          <input id="csv-input" type="file" accept=".csv,text/csv" hidden>
+          <small class="csv-format-hint">Upload CSV with ax,ay,az columns (m/s²) and at least 256 numeric rows.</small>
+        </div>
         <button id="demo-csv-button" class="button button-secondary" type="button">Run demo CSV</button>
         <button id="baseline-button" class="button button-secondary" type="button">Save baseline</button>
         <button id="export-button" class="button button-quiet" type="button" disabled>Export CSV</button>
         <button id="puter-connect" class="button button-secondary" type="button">Connect Puter AI</button>
       </div>
-      <p class="input-guidance" id="input-guidance">Set the machine profile, then connect a compatible sensor or replay a CSV. Results update after a complete sample window. The demo CSV is illustrative only.</p>
+      <p class="input-guidance" id="input-guidance">Set the machine profile, then connect a compatible sensor or replay a CSV. Set the CSV sample rate to match your recording. Results update after a complete sample window; demo results are illustrative only.</p>
     </section>
 
     <p id="message-banner" class="message-banner" role="alert" hidden></p>

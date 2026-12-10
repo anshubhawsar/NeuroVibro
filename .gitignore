@@ -4,6 +4,7 @@ node_modules/
 __pycache__/
 *.py[cod]
 ml_pipeline/artifacts/
+webvibro-spectrum-*.csv
 .vercel/
 .env
 .env.*

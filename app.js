@@ -17,6 +17,7 @@
     machineClass: document.getElementById("machine-class"),
     machineType: document.getElementById("machine-type"),
     axis: document.getElementById("axis-select"),
+    csvSampleRate: document.getElementById("csv-sample-rate"),
     rpm: document.getElementById("rpm-input"),
     load: document.getElementById("load-input"),
     housingTemp: document.getElementById("housing-temp"),
@@ -446,6 +447,10 @@
       if (records.length < BUFFER_SIZE) {
         throw new Error(`At least ${BUFFER_SIZE} valid samples are required to calculate results.`);
       }
+      const sampleRate = Number(el.csvSampleRate.value);
+      if (!Number.isFinite(sampleRate) || sampleRate < 10 || sampleRate > 5000) {
+        throw new Error("CSV sample rate must be between 10 and 5000 Hz.");
+      }
       stopMeasurement();
       running = true;
       resetBuffer();
@@ -453,6 +458,8 @@
       setStatus(isDemo ? "Replaying demo CSV" : `Replaying ${file.name}`, "active");
       el.start.textContent = "Stop measurement";
       let index = 0;
+      const replayStartTime = performance.now();
+      const sampleIntervalMs = 1000 / sampleRate;
       csvTimer = window.setInterval(() => {
         if (index >= records.length) {
           window.clearInterval(csvTimer);
@@ -463,7 +470,8 @@
           releaseWakeLock();
           return;
         }
-        appendSample(performance.now(), records[index++]);
+        const sampleIndex = index++;
+        appendSample(replayStartTime + sampleIndex * sampleIntervalMs, records[sampleIndex]);
       }, 1000 / 120);
     } catch (error) {
       showError(`${isDemo ? "Demo CSV" : "CSV replay"} failed: ${error.message}`);

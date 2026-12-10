@@ -75,7 +75,7 @@ test("DSP returns the full finite 18-feature vector", () => {
   assert.ok(Object.values(result.features).every(Number.isFinite));
 });
 
-test("bundled demo CSV produces a finite DSP result", () => {
+test("bundled demo CSV produces a finite DSP result and healthy screening", async () => {
   const lines = fs.readFileSync(path.join(root, "demo-vibration.csv"), "utf8")
     .trim()
     .split(/\r?\n/);
@@ -111,6 +111,8 @@ test("bundled demo CSV produces a finite DSP result", () => {
   assert.equal(result.type, "result");
   assert.ok(Number.isFinite(result.rmsVelocity));
   assert.ok(result.rmsVelocity > 0);
+  const prediction = await modelWindow.VibroML.predict(result.features);
+  assert.equal(prediction.predictions[0].class, "Healthy");
 });
 
 test("synthetic bearing sample ranks bearing wear above 85% with expected drivers", async () => {

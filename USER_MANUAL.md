@@ -44,8 +44,8 @@ If the Puter connection fails:
 - **Machine profile:** enter machine type, class, speed, load, temperatures, and time since maintenance first. These values contextualize screening results; they do not replace measured sensor data.
 - **Live sensor:** choose **Connect sensor** in a compatible mobile browser and grant motion permission if requested. Results appear after a complete sample window. If the page reports no sensor input, check device support and permissions or use CSV instead.
 - **Sensor safety:** never hold or loosely place a phone on running machinery. Use an approved, secure sensor mount on a safe guarded housing only with qualified supervision. A phone sensor is not calibrated industrial instrumentation.
-- **Demo CSV:** choose **Run demo CSV** to load the bundled `demo-vibration.csv` and calculate example results automatically. This synthetic illustrative sample is not live machine data, a fault simulation, or a confirmed diagnosis.
-- **CSV replay:** choose **Replay CSV** to select a local file. Provide `ax,ay,az` columns or three numeric columns without a header, with at least 256 valid rows. Values are interpreted as m/s².
+- **Demo CSV:** choose **Run demo CSV** to load the bundled `demo-vibration.csv` and calculate example results automatically, or choose **Download demo CSV** beside the upload control to save a copy. This synthetic illustrative sample is not live machine data, a fault simulation, or a confirmed diagnosis.
+- **CSV replay:** choose **Replay CSV** to select a local file. Provide `ax,ay,az` columns or three numeric columns without a header, with at least 256 valid rows. Values are interpreted as m/s². Set **CSV sample rate (Hz)** to match the recording; it defaults to 120 Hz.
 - **Save baseline / Export CSV:** save a local browser baseline or download the current spectrum for further review.
 - **View all 18 extracted features:** expand the feature-vector disclosure below **Feature drivers**.
 
