@@ -5,6 +5,10 @@
 - **Developed by:** Vivek Bhawsar (24BSM064) and Suyog (24BSM062)
 - **Under the guidance of:** Prof. Vijay Kumar Gupta
 
+**Live demo:** [neurovibro.vercel.app](https://neurovibro.vercel.app/)
+
+**Project report:** [Download the NeuroVibro visual report (PDF)](NeuroVibro_Report_Visual.pdf)
+
 ## Project overview
 
 NeuroVibro is a browser-based workbench for vibration-based machine-health screening. It combines three-axis sensor ingestion, CSV replay, digital signal processing, optional ONNX inference, and a Puter.js diagnostic co-pilot. The co-pilot remains available with a deterministic local response when Puter is unavailable.
