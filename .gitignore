@@ -1,0 +1,10 @@
+.venv/
+venv/
+node_modules/
+__pycache__/
+*.py[cod]
+ml_pipeline/artifacts/
+.vercel/
+.env
+.env.*
+!.env.example

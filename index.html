@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#10151b">
+  <meta name="description" content="A browser-based vibration analyzer for machine-health screening.">
+  <title>NeuroVibro | Machine Health Analyzer</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://js.puter.com/v2/" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web/dist/ort.min.js" defer></script>
+  <script src="ml-engine.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <main class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="NeuroVibro home">
+        <span class="brand-mark" aria-hidden="true">NV</span>
+        <span><strong>NEUROVIBRO</strong><small>ACADEMIC MACHINE VIBRATION ANALYZER</small></span>
+      </a>
+      <div class="status-wrap">
+        <span id="status-dot" class="status-dot" aria-hidden="true"></span>
+        <span id="status-text" role="status" aria-live="polite">Ready to measure</span>
+      </div>
+    </header>
+
+    <section class="control-panel panel" aria-label="Measurement controls">
+      <label class="control-field">
+        <span>Machine type</span>
+        <select id="machine-type">
+          <option>Induction Motor</option>
+          <option>Centrifugal Pump</option>
+          <option>Industrial Fan / Blower</option>
+          <option>Gearbox</option>
+          <option>Air Compressor</option>
+        </select>
+      </label>
+      <label class="control-field">
+        <span>Machine class</span>
+        <select id="machine-class" aria-label="ISO machine class">
+          <option value="I">Class I · Small machines</option>
+          <option value="II" selected>Class II · Medium machines</option>
+          <option value="III">Class III · Rigid foundation</option>
+          <option value="IV">Class IV · Flexible foundation</option>
+        </select>
+      </label>
+      <label class="control-field">
+        <span>Measurement axis</span>
+        <select id="axis-select" aria-label="Measurement axis">
+          <option value="magnitude" selected>Tri-axial magnitude</option>
+          <option value="x">X-axis</option>
+          <option value="y">Y-axis</option>
+          <option value="z">Z-axis · Screen normal</option>
+        </select>
+      </label>
+      <label class="control-field">
+        <span>Operating speed</span>
+        <input id="rpm-input" type="number" min="300" max="3600" step="50" value="1470">
+      </label>
+      <label class="control-field">
+        <span>Mechanical load (%)</span>
+        <input id="load-input" type="number" min="10" max="120" step="5" value="75">
+      </label>
+      <label class="control-field">
+        <span>Housing temperature (°C)</span>
+        <input id="housing-temp" type="number" min="-20" max="180" step="1" value="48">
+      </label>
+      <label class="control-field">
+        <span>Ambient temperature (°C)</span>
+        <input id="ambient-temp" type="number" min="-20" max="60" step="1" value="22">
+      </label>
+      <label class="control-field">
+        <span>Hours since maintenance</span>
+        <input id="runtime-hours" type="number" min="0" max="20000" step="100" value="1200">
+      </label>
+      <div class="control-actions">
+        <button id="start-button" class="button button-primary" type="button">Start</button>
+        <label class="button button-secondary upload-button" for="csv-input">Replay CSV</label>
+        <input id="csv-input" type="file" accept=".csv,text/csv" hidden>
+        <button id="baseline-button" class="button button-secondary" type="button">Save baseline</button>
+        <button id="export-button" class="button button-quiet" type="button" disabled>Export CSV</button>
+        <button id="puter-connect" class="button button-secondary" type="button">Connect Puter AI</button>
+      </div>
+    </section>
+
+    <p id="message-banner" class="message-banner" role="alert" hidden></p>
+
+    <aside class="mounting-tip">
+      <span class="tip-icon" aria-hidden="true">!</span>
+      <p><strong>Mounting tip</strong> Remove soft silicone cases—they damp vibration. Press the rigid phone body firmly against a flat motor or bearing-housing surface.</p>
+    </aside>
+
+    <section class="telemetry-grid" aria-label="Live vibration measurements">
+      <article class="metric-card panel rms-card">
+        <div class="card-heading">
+          <span class="eyebrow">BROADBAND VELOCITY</span>
+          <span id="zone-badge" class="zone-badge zone-neutral">Awaiting data</span>
+        </div>
+        <div class="reading-line">
+          <span id="rms-value" class="primary-reading">—</span>
+          <span class="reading-unit">mm/s RMS</span>
+        </div>
+        <div class="metric-foot">
+          <span id="baseline-delta" class="delta-reading">Baseline not set</span>
+          <span id="step-warning" class="warning-badge" hidden>▲ &gt;25% increase</span>
+        </div>
+      </article>
+      <article class="metric-card panel">
+        <span class="eyebrow">SAMPLE RATE</span>
+        <div class="reading-line secondary-reading">
+          <span id="sample-rate">—</span><span class="reading-unit">Hz</span>
+        </div>
+        <p class="metric-foot muted">Nyquist ceiling <strong id="nyquist-rate">— Hz</strong></p>
+      </article>
+      <article class="metric-card panel">
+        <span class="eyebrow">STRONGEST SPECTRAL PEAK</span>
+        <div class="reading-line secondary-reading">
+          <span id="dominant-frequency">—</span><span class="reading-unit">Hz</span>
+        </div>
+        <p class="metric-foot muted">Peak-equivalent speed <strong id="dominant-rpm">— RPM</strong></p>
+      </article>
+      <article class="metric-card panel">
+        <span class="eyebrow">PRIMARY FAULT PREDICTION</span>
+        <div class="reading-line secondary-reading">
+          <span id="primary-fault" class="fault-reading">Awaiting data</span>
+        </div>
+        <p class="metric-foot muted"><strong id="fault-confidence">—</strong></p>
+      </article>
+      <article class="metric-card panel">
+        <span class="eyebrow">ANOMALY INDEX</span>
+        <div class="reading-line secondary-reading">
+          <span id="anomaly-score">—</span><span class="reading-unit">%</span>
+        </div>
+        <p class="metric-foot muted" id="model-status">Local screening model</p>
+      </article>
+      <article class="metric-card panel">
+        <span class="eyebrow">THERMAL RISE · KURTOSIS</span>
+        <div class="reading-line secondary-reading">
+          <span id="thermal-rise">—</span><span class="reading-unit">°C</span>
+        </div>
+        <p class="metric-foot muted">Kurtosis <strong id="kurtosis-value">—</strong></p>
+      </article>
+    </section>
+    <p class="disclaimer">Indicative screening only. Synthetic/model outputs and phone sensors are not calibrated for certified acceptance testing or safety decisions. Verify findings with calibrated equipment and qualified personnel.</p>
+
+    <section class="charts-grid" aria-label="Vibration charts">
+      <article class="chart-card panel">
+        <div class="section-heading">
+          <div><span class="eyebrow">FREQUENCY DOMAIN</span><h2>Velocity spectrum</h2></div>
+          <span class="chart-unit">mm/s peak</span>
+        </div>
+        <canvas id="spectrum-canvas" class="chart-canvas" aria-label="Live vibration velocity spectrum"></canvas>
+      </article>
+      <article class="chart-card panel">
+        <div class="section-heading">
+          <div><span class="eyebrow">HISTORY · LIVE</span><h2>Waterfall spectrogram</h2></div>
+          <span class="chart-unit">0–5 mm/s</span>
+        </div>
+        <canvas id="waterfall-canvas" class="chart-canvas waterfall-canvas" aria-label="Scrolling vibration frequency spectrogram"></canvas>
+        <div class="waterfall-axis"><span>Higher intensity</span><span>Time ↓</span></div>
+      </article>
+    </section>
+
+    <section class="peaks-card panel">
+      <div class="section-heading">
+        <div><span class="eyebrow">AUTOMATED DIAGNOSTICS</span><h2>Dominant peaks</h2></div>
+        <span id="peak-count" class="chart-unit">0 components</span>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th scope="col">Rank</th><th scope="col">Frequency</th><th scope="col">Speed</th><th scope="col">Velocity</th><th scope="col">Diagnostic hint</th></tr></thead>
+          <tbody id="peaks-body"><tr class="empty-row"><td colspan="5">Start a measurement to analyze frequency components.</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+    <section class="analysis-grid" aria-label="Model analysis">
+      <article class="peaks-card panel">
+        <div class="section-heading">
+          <div><span class="eyebrow">CLASSIFICATION</span><h2>Fault probabilities</h2></div>
+        </div>
+        <div id="probability-list" class="probability-list"><p class="empty-analysis">Start a measurement or replay a CSV file.</p></div>
+      </article>
+      <article class="peaks-card panel">
+        <div class="section-heading">
+          <div><span class="eyebrow">SENSITIVITY ANALYSIS</span><h2>Feature drivers</h2></div>
+          <span id="feature-count" class="chart-unit">18 features</span>
+        </div>
+        <div id="feature-list" class="feature-list"><p class="empty-analysis">Feature attributions will appear with the next analysis window.</p></div>
+        <details class="feature-details">
+          <summary>View all 18 extracted features</summary>
+          <div id="all-features" class="all-features"></div>
+        </details>
+      </article>
+    </section>
+    <section class="copilot-card panel" aria-label="Diagnostic co-pilot">
+      <div class="section-heading">
+        <div><span class="eyebrow">DIAGNOSTIC CO-PILOT</span><h2>Ask about this measurement</h2></div>
+      </div>
+      <p class="ai-disclosure">Puter AI is optional and requires your Puter sign-in. When you send a message, the current machine profile and measurement snapshot are sent to Puter AI under your account; usage limits or charges may apply. No developer API key is stored in this app.</p>
+      <div id="chat-messages" class="chat-messages" aria-live="polite">
+        <p class="chat-message"><strong>Co-pilot:</strong> Ask a question about the current measurement, predicted fault, or troubleshooting steps.</p>
+      </div>
+      <form id="chat-form" class="chat-form">
+        <label class="visually-hidden" for="chat-input">Ask about this measurement</label>
+        <input id="chat-input" type="text" maxlength="600" placeholder="Ask about this measurement or fault pattern" required>
+        <button class="button button-primary" type="submit">Send</button>
+      </form>
+    </section>
+    <footer class="project-credit">NEUROVIBRO <span>·</span> Vibration analysis academic project · Vivek Bhawsar (24BSM064) &amp; Suyog (24BSM062) · Guided by Prof. Vijay Kumar Gupta · <a href="USER_MANUAL.md">User manual</a></footer>
+  </main>
+</body>
+</html>

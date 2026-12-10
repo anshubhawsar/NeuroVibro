@@ -1,0 +1,10 @@
+fastapi>=0.110,<1
+uvicorn[standard]>=0.29,<1
+scikit-learn>=1.4,<2
+xgboost>=2.0,<4
+skl2onnx>=1.16,<2
+onnxmltools>=1.12,<2
+onnxruntime>=1.17,<2
+numpy>=1.26,<3
+scipy>=1.12,<2
+pydantic>=2.6,<3
