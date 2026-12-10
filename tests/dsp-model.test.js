@@ -75,6 +75,44 @@ test("DSP returns the full finite 18-feature vector", () => {
   assert.ok(Object.values(result.features).every(Number.isFinite));
 });
 
+test("bundled demo CSV produces a finite DSP result", () => {
+  const lines = fs.readFileSync(path.join(root, "demo-vibration.csv"), "utf8")
+    .trim()
+    .split(/\r?\n/);
+  assert.equal(lines[0], "ax,ay,az");
+  const rows = lines.slice(1).map((line) => line.split(",").map(Number));
+  assert.ok(rows.length >= 256);
+  assert.ok(rows.every((row) => row.length === 3 && row.every(Number.isFinite)));
+
+  const windowRows = rows.slice(0, 256);
+  const timestamps = Float64Array.from(
+    { length: 256 },
+    (_, index) => index * 1000 / 120
+  );
+  const axes = [0, 1, 2].map((axis) => Float64Array.from(
+    windowRows,
+    (row) => row[axis]
+  ));
+  workerSelf.onmessage({
+    data: {
+      timestamps,
+      axes,
+      needsHighPass: false,
+      machineClass: "II",
+      rpm: 1470,
+      loadPct: 75,
+      housingTemp: 48,
+      ambientTemp: 22,
+      axis: "magnitude",
+      sequence: 2
+    }
+  });
+  const result = workerMessages.pop();
+  assert.equal(result.type, "result");
+  assert.ok(Number.isFinite(result.rmsVelocity));
+  assert.ok(result.rmsVelocity > 0);
+});
+
 test("synthetic bearing sample ranks bearing wear above 85% with expected drivers", async () => {
   const result = analyzeBearingSample();
   const features = {

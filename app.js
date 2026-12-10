@@ -3,6 +3,7 @@
 (() => {
   const BUFFER_SIZE = 256;
   const HOP_SIZE = 24;
+  const SENSOR_SAMPLE_TIMEOUT_MS = 5000;
   const BASELINE_KEY = "webvibro.baseline.v1";
   const VIRIDIS = [
     [68, 1, 84], [71, 44, 122], [59, 81, 139], [44, 113, 142],
@@ -23,6 +24,7 @@
     runtimeHours: document.getElementById("runtime-hours"),
     start: document.getElementById("start-button"),
     csv: document.getElementById("csv-input"),
+    demoCsv: document.getElementById("demo-csv-button"),
     baseline: document.getElementById("baseline-button"),
     export: document.getElementById("export-button"),
     puterConnect: document.getElementById("puter-connect"),
@@ -57,6 +59,7 @@
   let running = false;
   let highPass = false;
   let wakeLock = null;
+  let sensorTimeout = null;
   let csvTimer = null;
   let latestMlResult = null;
   let sequence = 0;
@@ -100,6 +103,7 @@
   el.baseline.addEventListener("click", toggleBaseline);
   el.export.addEventListener("click", exportCsv);
   el.csv.addEventListener("change", replayCsv);
+  el.demoCsv.addEventListener("click", loadDemoCsv);
   el.puterConnect.addEventListener("click", connectPuter);
   el.chatForm.addEventListener("submit", sendChatMessage);
   window.addEventListener("resize", () => {
@@ -126,7 +130,7 @@
       return;
     }
     if (!("DeviceMotionEvent" in window)) {
-      showError("Device motion is unavailable in this browser. Use Replay CSV to analyze a recorded sample.");
+      showError("Device motion is unavailable in this browser. Use Replay CSV or run the demo CSV.");
       setStatus("Sensor unavailable", "error");
       return;
     }
@@ -146,8 +150,15 @@
       running = true;
       hideError();
       window.addEventListener("devicemotion", onDeviceMotion);
-      el.start.textContent = "Stop";
+      el.start.textContent = "Stop measurement";
       setStatus("Waiting for sensor samples", "active");
+      sensorTimeout = window.setTimeout(() => {
+        sensorTimeout = null;
+        if (running && samplesSeen === 0) {
+          showError("No sensor samples received. Check device support and motion permission, or run the demo CSV.");
+          setStatus("No sensor input", "error");
+        }
+      }, SENSOR_SAMPLE_TIMEOUT_MS);
       acquireWakeLock();
     } catch (error) {
       showError("Motion permission could not be requested. Check browser permissions and try again.");
@@ -163,6 +174,12 @@
     const source = fallback ? event.accelerationIncludingGravity : acceleration;
     if (!source || !Number.isFinite(source.x) || !Number.isFinite(source.y) || !Number.isFinite(source.z)) {
       return;
+    }
+    if (samplesSeen === 0) {
+      if (sensorTimeout !== null) window.clearTimeout(sensorTimeout);
+      sensorTimeout = null;
+      hideError();
+      setStatus("Collecting sensor samples", "active");
     }
     highPass = fallback;
     appendSample(performance.now(), [source.x, source.y, source.z]);
@@ -403,35 +420,54 @@
     el.chatMessages.scrollTop = el.chatMessages.scrollHeight;
   }
 
+  async function loadDemoCsv() {
+    try {
+      const response = await fetch("./demo-vibration.csv");
+      if (!response.ok) throw new Error(`Request failed with status ${response.status}.`);
+      const file = new File([await response.text()], "demo-vibration.csv", { type: "text/csv" });
+      await replayCsvFile(file, true);
+    } catch (error) {
+      showError(`Demo CSV could not be loaded: ${error.message}`);
+      setStatus("Demo CSV unavailable", "error");
+    }
+  }
+
   async function replayCsv(event) {
     const file = event.target.files && event.target.files[0];
     if (!file) return;
+    await replayCsvFile(file, false);
+  }
+
+  async function replayCsvFile(file, isDemo) {
     try {
       const text = await file.text();
       const records = parseTelemetryCsv(text);
       if (!records.length) throw new Error("No numeric ax, ay, and az rows were found.");
+      if (records.length < BUFFER_SIZE) {
+        throw new Error(`At least ${BUFFER_SIZE} valid samples are required to calculate results.`);
+      }
       stopMeasurement();
       running = true;
       resetBuffer();
       hideError();
-      setStatus(`Replaying ${file.name}`, "active");
-      el.start.textContent = "Stop";
+      setStatus(isDemo ? "Replaying demo CSV" : `Replaying ${file.name}`, "active");
+      el.start.textContent = "Stop measurement";
       let index = 0;
       csvTimer = window.setInterval(() => {
         if (index >= records.length) {
           window.clearInterval(csvTimer);
           csvTimer = null;
           running = false;
-          el.start.textContent = "Start";
-          setStatus("CSV replay complete", "");
+          el.start.textContent = "Connect sensor";
+          setStatus(isDemo ? "Demo results · illustrative only" : "CSV replay complete", "");
           releaseWakeLock();
           return;
         }
         appendSample(performance.now(), records[index++]);
       }, 1000 / 120);
     } catch (error) {
-      showError(`CSV replay failed: ${error.message}`);
-      setStatus("CSV replay failed", "error");
+      showError(`${isDemo ? "Demo CSV" : "CSV replay"} failed: ${error.message}`);
+      setStatus(isDemo ? "Demo CSV failed" : "CSV replay failed", "error");
     } finally {
       el.csv.value = "";
     }
@@ -603,7 +639,11 @@
       window.clearInterval(csvTimer);
       csvTimer = null;
     }
-    el.start.textContent = "Start";
+    if (sensorTimeout !== null) {
+      window.clearTimeout(sensorTimeout);
+      sensorTimeout = null;
+    }
+    el.start.textContent = "Connect sensor";
     setStatus("Measurement stopped", "");
     releaseWakeLock();
   }

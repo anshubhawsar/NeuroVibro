@@ -39,9 +39,9 @@ Serve this directory over localhost so browser workers and available sensor APIs
 py -m http.server 8765
 ```
 
-Open <http://127.0.0.1:8765/>. Use **Start** on a compatible mobile device for `DeviceMotionEvent`, or **Replay CSV** for a local file.
+Open <http://127.0.0.1:8765/> and enter the machine operating profile. Then choose **Connect sensor**, **Replay CSV**, or **Run demo CSV**. The demo loads the bundled [demo-vibration.csv](demo-vibration.csv) and automatically calculates illustrative screening results; it is not live machine data or a fault simulation.
 
-CSV input requires `ax,ay,az` columns (or three numeric columns without a header). Acceleration values are interpreted in m/s². Mobile motion sensors may require a permission prompt. ONNX Runtime Web is loaded from jsDelivr; if the library or exported models are unavailable, the app clearly uses its deterministic local heuristic model.
+CSV input requires `ax,ay,az` columns (or three numeric columns without a header), at least 256 valid samples, and acceleration values in m/s². A compatible mobile browser may ask for motion-sensor permission; if no sensor samples arrive, use the demo or a local CSV. Never hold or loosely place a phone on running machinery. Use only a properly secured sensor in an approved setup. ONNX Runtime Web is loaded from jsDelivr; if the library or exported models are unavailable, the app clearly uses its deterministic local heuristic model.
 
 ## Puter AI (optional)
 

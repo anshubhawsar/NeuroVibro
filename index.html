@@ -75,20 +75,22 @@
         <input id="runtime-hours" type="number" min="0" max="20000" step="100" value="1200">
       </label>
       <div class="control-actions">
-        <button id="start-button" class="button button-primary" type="button">Start</button>
+        <button id="start-button" class="button button-primary" type="button">Connect sensor</button>
         <label class="button button-secondary upload-button" for="csv-input">Replay CSV</label>
         <input id="csv-input" type="file" accept=".csv,text/csv" hidden>
+        <button id="demo-csv-button" class="button button-secondary" type="button">Run demo CSV</button>
         <button id="baseline-button" class="button button-secondary" type="button">Save baseline</button>
         <button id="export-button" class="button button-quiet" type="button" disabled>Export CSV</button>
         <button id="puter-connect" class="button button-secondary" type="button">Connect Puter AI</button>
       </div>
+      <p class="input-guidance" id="input-guidance">Set the machine profile, then connect a compatible sensor or replay a CSV. Results update after a complete sample window. The demo CSV is illustrative only.</p>
     </section>
 
     <p id="message-banner" class="message-banner" role="alert" hidden></p>
 
     <aside class="mounting-tip">
       <span class="tip-icon" aria-hidden="true">!</span>
-      <p><strong>Mounting tip</strong> Remove soft silicone cases—they damp vibration. Press the rigid phone body firmly against a flat motor or bearing-housing surface.</p>
+      <p><strong>Sensor safety</strong> Never hold or loosely place a phone on running machinery. Use an approved, secure sensor mount on a safe guarded housing only with qualified supervision; otherwise run the demo CSV or use a properly installed sensor.</p>
     </aside>
 
     <section class="telemetry-grid" aria-label="Live vibration measurements">
